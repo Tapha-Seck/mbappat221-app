@@ -157,7 +157,7 @@ class _LigneAnimateur extends StatelessWidget {
             if (animateur.youtubeUrl != null)
               const Padding(
                 padding: EdgeInsets.only(right: 4),
-                child: Icon(Icons.smart_display, size: 18, color: Color(0xFFE62117)),
+                child: Icon(Icons.smart_display, size: 18, color: Couleurs.rougeYoutube),
               ),
             // Petit téléphone vert : cet animateur accepte d'être contacté pour une réservation.
             if (animateur.telephone != null)

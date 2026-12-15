@@ -139,4 +139,16 @@ void main() {
     expect(finale.gainVainqueur, '700 000 FCFA + 1 cheval');
     expect(resultats.categories.last.drapeau.heureCourte, '17:00');
   });
+
+  test('type de gala : « MBAPPAT » → badge Mbappat ; absent → gala classique', () {
+    Map<String, dynamic> json(String? type) => {
+          'id': 1, 'nom': 'Mbapat de Thiouck', 'dateDebut': '2026-11-27', 'dateFin': '2026-11-28',
+          'lieu': 'Thiouck', 'region': 'Kaolack', 'statut': 'ANNONCE', 'mise': '80 000 FCFA',
+          if (type != null) 'typeGala': type,   // « if » dans une Map : la clé n'existe que si type != null
+        };
+
+    expect(Gala.fromJson(json('MBAPPAT')).estMbappat, isTrue);
+    expect(Gala.fromJson(json('GALA')).estMbappat, isFalse);
+    expect(Gala.fromJson(json(null)).estMbappat, isFalse);
+  });
 }

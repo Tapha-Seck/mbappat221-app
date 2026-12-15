@@ -1,8 +1,15 @@
 // Fichier : lib/ecrans/accueil/ecran_accueil.dart
-// Onglet « Accueil » : bandeau de bienvenue, le prochain gala, puis le leader de chaque catégorie.
+// Onglet « Accueil » : la vitrine animée, les galas à venir (carrousel), puis le leader de chaque catégorie.
 //
-// Nouveau concept : découper un écran en petits widgets privés (_Bandeau, _TitreSection, _CarteRubrique).
-// C'est l'équivalent d'extraire des méthodes privées en Java pour garder build() lisible.
+// Concept déjà vu : découper un écran en petits widgets privés (_Vitrine, _TitreSection, _CarteRubrique),
+// l'équivalent d'extraire des méthodes privées en Java pour garder build() lisible.
+//
+// Nouveaux concepts :
+//  - Timer.periodic   : une action répétée à intervalle régulier (≈ ScheduledExecutorService en Java) ;
+//  - AnimatedSwitcher : anime le passage d'un widget à un autre (ici, d'une phrase à la suivante) ;
+//  - un même Future partagé par deux widgets : UNE seule requête pour la vitrine et la carte du gala.
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -16,8 +23,9 @@ import 'package:mbappat221_app/services/classement_api.dart';
 import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
+import 'package:mbappat221_app/widgets/carrousel.dart';
 
-class EcranAccueil extends StatelessWidget {
+class EcranAccueil extends StatefulWidget {
   const EcranAccueil({
     super.key,
     required this.galaApi,
@@ -36,7 +44,27 @@ class EcranAccueil extends StatelessWidget {
   final VoidCallback? surRecherche;
 
   @override
+  State<EcranAccueil> createState() => _EcranAccueilState();
+}
+
+class _EcranAccueilState extends State<EcranAccueil> {
+  /// Les prochains galas, demandés UNE fois et partagés par la vitrine (compte à rebours sur le
+  /// premier) et le carrousel « Galas à venir ».
+  late final Future<PageResultats<Gala>> _prochainGala;
+
+  /// Combien de galas à venir dans le carrousel de l'accueil (la suite est dans l'onglet Galas).
+  static const nombreGalasAccueil = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    // taille: 5 : seulement les 5 prochains (réponse légère sur mobile), pas toute la saison.
+    _prochainGala = widget.galaApi.galasAVenir(taille: nombreGalasAccueil);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final surRecherche = widget.surRecherche;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
@@ -65,57 +93,199 @@ class EcranAccueil extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const _Bandeau(),
+          _Vitrine(prochainGala: _prochainGala),
           const SizedBox(height: 24),
-          const _TitreSection('Prochain gala'),
-          const SizedBox(height: 8),
-          _ProchainGala(galaApi: galaApi, lutteurApi: lutteurApi),
+          // Le titre « Galas à venir » est dans le carrousel (avec le compteur et les flèches).
+          _ProchainGala(chargement: _prochainGala, galaApi: widget.galaApi, lutteurApi: widget.lutteurApi),
           const SizedBox(height: 24),
           const _TitreSection('Leaders de la saison'),
           const SizedBox(height: 8),
-          _LeadersSaison(classementApi: classementApi, lutteurApi: lutteurApi),
+          _LeadersSaison(classementApi: widget.classementApi, lutteurApi: widget.lutteurApi),
         ],
       ),
     );
   }
 }
 
-/// Le bandeau noir de bienvenue, en haut de l'accueil.
-class _Bandeau extends StatelessWidget {
-  const _Bandeau();
+/// La vitrine en haut de l'accueil : la photo des lutteurs, le titre, une phrase qui change toutes les
+/// 3,5 secondes, et un compte à rebours jusqu'au prochain gala.
+class _Vitrine extends StatefulWidget {
+  const _Vitrine({required this.prochainGala});
+
+  final Future<PageResultats<Gala>> prochainGala;
+
+  /// Ce que l'on trouve dans l'application, présenté une phrase après l'autre.
+  static const phrases = [
+    'Le calendrier de tous les galas',
+    'Les résultats de chaque finale',
+    'Le classement de chaque catégorie',
+    'Les fiches et palmarès des lutteurs',
+    'Cantatrices, griots et Tv Tv',
+  ];
+
+  @override
+  State<_Vitrine> createState() => _VitrineState();
+}
+
+class _VitrineState extends State<_Vitrine> {
+  int _phrase = 0;
+  Timer? _minuterie;
+
+  @override
+  void initState() {
+    super.initState();
+    // Toutes les 3,5 s : phrase suivante ; « % » revient à 0 après la dernière (comme en Java).
+    _minuterie = Timer.periodic(const Duration(milliseconds: 3500), (_) {
+      setState(() => _phrase = (_phrase + 1) % _Vitrine.phrases.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _minuterie?.cancel();   // indispensable : sinon le Timer continuerait après la fermeture de l'écran
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final textes = Theme.of(context).textTheme;
+    // ClipRRect : découpe ses enfants (photo comprise) en coins arrondis.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        height: 230,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // La photo des lutteurs, déjà embarquée pour la présentation.
+            Image.asset('assets/images/presentation/accueil.jpg',
+                fit: BoxFit.cover, alignment: const Alignment(0, -0.35)),
+            // Dégradé : la photo reste visible en haut, le bas devient noir pour le texte.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x26000000), Color(0x99000000), Color(0xF2000000)],
+                  stops: [0, 0.45, 1],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CompteARebours(prochainGala: widget.prochainGala),
+                  const Spacer(),   // pousse le texte en bas
+                  const Text('La lutte simple sénégalaise',
+                      style: TextStyle(
+                          color: Couleurs.blanc, fontSize: 24, fontWeight: FontWeight.w900, height: 1.15)),
+                  const SizedBox(height: 8),
+                  // AnimatedSwitcher : quand son enfant change (clé différente), l'ancien s'efface
+                  // pendant que le nouveau apparaît (fondu + léger glissement vers le haut).
+                  SizedBox(
+                    height: 22,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 450),
+                      transitionBuilder: (enfant, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(animation),
+                          child: enfant,
+                        ),
+                      ),
+                      // ValueKey : dit à Flutter que c'est un NOUVEAU widget (sinon pas d'animation).
+                      child: Row(
+                        key: ValueKey(_phrase),
+                        children: [
+                          Container(width: 4, height: 16, color: Couleurs.or),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(_Vitrine.phrases[_phrase],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: Couleurs.blanc, fontSize: 15, fontWeight: FontWeight.w600)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Les petits traits : quelle phrase est affichée (comme sur la présentation).
+                  Row(
+                    children: [
+                      for (var i = 0; i < _Vitrine.phrases.length; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          margin: const EdgeInsets.only(right: 4),
+                          width: i == _phrase ? 18 : 6,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: i == _phrase ? Couleurs.or : const Color(0x66FFFFFF),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-    // Container + BoxDecoration : un bloc avec fond, coins arrondis, bordure...
-    // (l'équivalent d'une <div> avec background et border-radius en CSS).
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Couleurs.noir,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        // Aligne les enfants à gauche (par défaut, Column les centre horizontalement).
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('La lutte simple sénégalaise',
-              style: textes.headlineSmall?.copyWith(
-                color: Couleurs.blanc,
-                fontWeight: FontWeight.w800,
-              )),
-          const SizedBox(height: 6),
-          Text('par Sérère Réfoum',
-              style: textes.bodyMedium?.copyWith(
-                color: Couleurs.or,
-                fontWeight: FontWeight.w600,
-              )),
-          const SizedBox(height: 16),
-          Text('Galas, lutteurs, résultats et classements : toute la saison dans ta poche.',
-              style: textes.bodyMedium?.copyWith(color: Couleurs.blanc)),
-        ],
-      ),
+/// La pastille or en haut de la vitrine : « J-12 · Prochain gala », « Gala en cours »...
+/// Rien tant que le gala n'est pas chargé, ni s'il est déjà terminé.
+class _CompteARebours extends StatelessWidget {
+  const _CompteARebours({required this.prochainGala});
+
+  final Future<PageResultats<Gala>> prochainGala;
+
+  /// Le texte selon la date du jour (null = pas de pastille).
+  static String? texte(Gala gala, DateTime maintenant) {
+    final aujourdhui = DateUtils.dateOnly(maintenant);
+    final debut = DateUtils.dateOnly(gala.dateDebut);
+    final fin = DateUtils.dateOnly(gala.dateFin);
+    if (aujourdhui.isAfter(fin)) {
+      return null;
+    }
+    if (!aujourdhui.isBefore(debut)) {
+      return 'Gala en cours';
+    }
+    // difference : une Duration (≈ ChronoUnit.DAYS.between en Java).
+    final jours = debut.difference(aujourdhui).inDays;
+    return jours == 1 ? 'Demain · Prochain gala' : 'J-$jours · Prochain gala';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PageResultats<Gala>>(
+      future: prochainGala,
+      builder: (context, etat) {
+        final galas = etat.data?.contenu ?? const <Gala>[];
+        final libelle = galas.isEmpty ? null : texte(galas.first, DateTime.now());
+        if (libelle == null) {
+          return const SizedBox(height: 30);   // garde la même hauteur : la vitrine ne « saute » pas
+        }
+        return Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: Couleurs.or, borderRadius: BorderRadius.circular(15)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.local_fire_department, size: 16, color: Couleurs.noir),
+              const SizedBox(width: 6),
+              Text(libelle,
+                  style: const TextStyle(color: Couleurs.noir, fontSize: 13, fontWeight: FontWeight.w800)),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -152,7 +322,7 @@ class _CarteRubrique extends StatelessWidget {
       decoration: BoxDecoration(
         color: Couleurs.blanc,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8E2D4)),
+        border: Border.all(color: Couleurs.bordure),
       ),
       // Row : aligne ses enfants horizontalement (Column le fait verticalement).
       child: Row(
@@ -185,61 +355,53 @@ class _CarteRubrique extends StatelessWidget {
   }
 }
 
-/// Le prochain gala annoncé, chargé depuis l'API (le premier de GET /api/galas/a-venir).
-/// StatefulWidget : il garde le Future du chargement (comme l'écran Galas).
-class _ProchainGala extends StatefulWidget {
-  const _ProchainGala({required this.galaApi, required this.lutteurApi});
+/// Les prochains galas annoncés (GET /api/galas/a-venir), dans un carrousel : un à la fois,
+/// flèches et glisser du doigt. Plus tard, la même place (et le même Carrousel) accueillera l'actualité.
+/// Le chargement est fait par l'accueil et partagé avec la vitrine : ce widget n'appelle pas l'API.
+class _ProchainGala extends StatelessWidget {
+  const _ProchainGala({required this.chargement, required this.galaApi, required this.lutteurApi});
 
-  final GalaApi galaApi;
+  final Future<PageResultats<Gala>> chargement;
+  final GalaApi galaApi;          // adresse de l'affiche, fiche du gala
   final LutteurApi lutteurApi;   // transmis à la fiche du gala (fiches des finalistes)
-
-  @override
-  State<_ProchainGala> createState() => _ProchainGalaState();
-}
-
-class _ProchainGalaState extends State<_ProchainGala> {
-  late Future<PageResultats<Gala>> _chargement;
-
-  @override
-  void initState() {
-    super.initState();
-    // taille: 1 : on ne demande QU'UN gala au serveur (réponse plus légère sur mobile).
-    _chargement = widget.galaApi.galasAVenir(taille: 1);
-  }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<PageResultats<Gala>>(
-      future: _chargement,
+      future: chargement,
       builder: (context, etat) {
         if (etat.connectionState != ConnectionState.done) {
-          return const Padding(
+          return const _AvecTitre(Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
-          );
+          ));
         }
         if (etat.hasError) {
-          return const _CarteRubrique(
+          return const _AvecTitre(_CarteRubrique(
             icone: Icons.wifi_off,
             titre: 'Calendrier indisponible',
-            texte: 'Impossible de charger le prochain gala. Vérifie ta connexion.',
-          );
+            texte: 'Impossible de charger les prochains galas. Vérifie ta connexion.',
+          ));
         }
         final galas = etat.requireData.contenu;
         if (galas.isEmpty) {
-          return const _CarteRubrique(
+          return const _AvecTitre(_CarteRubrique(
             icone: Icons.event_busy,
             titre: 'Aucun gala annoncé pour le moment',
             texte: 'Les prochains galas apparaîtront ici dès leur annonce.',
-          );
+          ));
         }
-        final gala = galas.first;
-        // On réutilise la carte de l'onglet Galas : même rendu, même appui → fiche.
-        return CarteGala(
-          gala: gala,
-          urlAffiche: widget.galaApi.urlFichier(gala.afficheUrl),
-          surAppui: () => EcranFicheGala.ouvrir(context,
-              gala: gala, galaApi: widget.galaApi, lutteurApi: widget.lutteurApi),
+        // Carrousel<Gala> : le même carrousel servira à l'actualité (Carrousel<Actualite>).
+        // Chaque gala réutilise la carte de l'onglet Galas : même rendu, même appui → fiche.
+        return Carrousel<Gala>(
+          titre: 'Galas à venir',
+          nomElement: 'gala',
+          elements: galas,
+          construire: (context, gala) => CarteGala(
+            gala: gala,
+            urlAffiche: galaApi.urlFichier(gala.afficheUrl),
+            surAppui: () => EcranFicheGala.ouvrir(context, gala: gala, galaApi: galaApi, lutteurApi: lutteurApi),
+          ),
         );
       },
     );
@@ -340,6 +502,22 @@ class _LigneLeader extends StatelessWidget {
       subtitle: Text(categorie),
       trailing: Text('${leader.points} pts',
           style: const TextStyle(fontWeight: FontWeight.w900, color: Couleurs.orTexte)),
+    );
+  }
+}
+
+/// Le titre « Galas à venir » au-dessus d'un contenu (chargement, erreur, aucun gala).
+/// Quand il y a des galas, c'est le Carrousel qui affiche le titre.
+class _AvecTitre extends StatelessWidget {
+  const _AvecTitre(this.contenu);
+
+  final Widget contenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [const _TitreSection('Galas à venir'), const SizedBox(height: 8), contenu],
     );
   }
 }

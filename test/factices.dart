@@ -7,6 +7,7 @@
 import 'package:mbappat221_app/modeles/animateur.dart';
 import 'package:mbappat221_app/modeles/categorie.dart';
 import 'package:mbappat221_app/modeles/classement.dart';
+import 'package:mbappat221_app/modeles/contact.dart';
 import 'package:mbappat221_app/modeles/fiche_lutteur.dart';
 import 'package:mbappat221_app/modeles/gala.dart';
 import 'package:mbappat221_app/modeles/lutteur.dart';
@@ -16,6 +17,7 @@ import 'package:mbappat221_app/modeles/resultats_gala.dart';
 import 'package:mbappat221_app/services/animateur_api.dart';
 import 'package:mbappat221_app/services/classement_api.dart';
 import 'package:mbappat221_app/services/client_api.dart';
+import 'package:mbappat221_app/services/contact_api.dart';
 import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/services/recherche_api.dart';
@@ -35,6 +37,7 @@ ServicesApi servicesFactices({
   Podium? podium,
   List<AnimateurDetail> animateurs = const [],
   Map<int, ProfilAnimateur> profils = const {},
+  Contact contact = const Contact(),
 }) {
   return ServicesApi(
     galas: GalaApiFactice(galas: galas, erreur: erreurGalas, termines: galasTermines, resultatsParGala: resultats),
@@ -43,6 +46,7 @@ ServicesApi servicesFactices({
     animateurs: AnimateurApiFactice(animateurs: animateurs, profils: profils),
     referentiel: ReferentielApiFactice(liste: categories),
     recherche: RechercheApiFactice(galas: galas, lutteurs: lutteurs, animateurs: animateurs),
+    contact: ContactApiFactice(contact),
   );
 }
 
@@ -83,7 +87,7 @@ class GalaApiFactice implements GalaApi {
     if (e != null) {
       throw e;
     }
-    final contenu = galas.take(taille).toList();   // respecte la taille demandée (1 pour l'accueil)
+    final contenu = galas.take(taille).toList();   // respecte la taille demandée (5 pour l'accueil)
     return PageResultats(
         contenu: contenu, page: 0, taille: taille, totalElements: galas.length, totalPages: 1);
   }
@@ -210,4 +214,14 @@ class RechercheApiFactice implements RechercheApi {
 
   @override
   String? urlFichier(String? chemin) => null;
+}
+
+/// Renvoie toujours les mêmes coordonnées.
+class ContactApiFactice implements ContactApi {
+  const ContactApiFactice(this._contact);
+
+  final Contact _contact;
+
+  @override
+  Future<Contact> contact() async => _contact;
 }

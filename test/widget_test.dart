@@ -18,10 +18,12 @@ import 'package:mbappat221_app/ecrans/plus/ecran_a_propos.dart';
 import 'package:mbappat221_app/ecrans/presentation/ecran_presentation.dart';
 import 'package:mbappat221_app/ecrans/recherche/ecran_recherche.dart';
 import 'package:mbappat221_app/ecrans/plus/ecran_animateurs.dart';
+import 'package:mbappat221_app/ecrans/plus/ecran_contact.dart';
 import 'package:mbappat221_app/ecrans/plus/ecran_profil_animateur.dart';
 import 'package:mbappat221_app/modeles/animateur.dart';
 import 'package:mbappat221_app/modeles/categorie.dart';
 import 'package:mbappat221_app/modeles/classement.dart';
+import 'package:mbappat221_app/modeles/contact.dart';
 import 'package:mbappat221_app/modeles/fiche_lutteur.dart';
 import 'package:mbappat221_app/modeles/gala.dart';
 import 'package:mbappat221_app/modeles/lutteur.dart';
@@ -200,26 +202,51 @@ void main() {
       expect(ongletActif(tester), 3);
     });
 
-    testWidgets('l\'onglet Plus affiche un message au toucher', (tester) async {
-      await tester.pumpWidget(Mbappat221App(services: servicesFactices()));
+    testWidgets('Plus → Nous contacter : raisons, numéros et e-mail ; réseaux vides masqués', (tester) async {
+      ecranHaut(tester);
+      await tester.pumpWidget(Mbappat221App(
+        services: servicesFactices(
+          contact: const Contact(
+            telephones: ['77 762 45 32', '78 472 27 64'],
+            whatsapp: '77 762 45 32',
+            email: 'contact@exemple.sn',
+          ),
+        ),
+      ));
 
       await tester.tap(ongletNomme('Plus'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nous contacter'));
-      await tester.pump();   // le SnackBar apparaît
+      await tester.pumpAndSettle();
 
-      expect(find.text('Cette rubrique arrive bientôt.'), findsOneWidget);
+      expect(find.byType(EcranContact), findsOneWidget);
+      expect(texteDans(EcranContact, 'Écrire sur WhatsApp'), findsOneWidget);
+      expect(texteDans(EcranContact, 'Annoncer un gala'), findsOneWidget);
+      expect(texteDans(EcranContact, 'Signaler une erreur'), findsOneWidget);
+      expect(texteDans(EcranContact, '77 762 45 32'), findsOneWidget);
+      expect(texteDans(EcranContact, '78 472 27 64'), findsOneWidget);
+      expect(texteDans(EcranContact, 'contact@exemple.sn'), findsOneWidget);
+      expect(texteDans(EcranContact, 'Suivez-nous'), findsNothing);   // aucun réseau renseigné
     });
   });
 
   group('Accueil', () {
-    testWidgets('affiche le prochain gala', (tester) async {
+    testWidgets('galas à venir : un à la fois, la flèche passe au suivant', (tester) async {
       await tester.pumpWidget(
           Mbappat221App(services: servicesFactices(galas: [_galaDeThies, _galaAnnule])));
       await tester.pumpAndSettle();
 
+      expect(texteDans(EcranAccueil, 'Galas à venir'), findsOneWidget);
+      expect(texteDans(EcranAccueil, '1 / 2'), findsOneWidget);
       expect(texteDans(EcranAccueil, 'Grand gala de Thiès'), findsOneWidget);
-      expect(texteDans(EcranAccueil, 'Gala de Fatick'), findsNothing);   // un seul gala demandé
+      expect(texteDans(EcranAccueil, 'Gala de Fatick'), findsNothing);   // un seul gala à la fois
+
+      await tester.tap(find.byTooltip('Gala suivant'));
+      await tester.pumpAndSettle();
+
+      expect(texteDans(EcranAccueil, '2 / 2'), findsOneWidget);
+      expect(texteDans(EcranAccueil, 'Gala de Fatick'), findsOneWidget);
+      expect(texteDans(EcranAccueil, 'Grand gala de Thiès'), findsNothing);
     });
 
     testWidgets('sans gala annoncé : message', (tester) async {
@@ -227,6 +254,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(texteDans(EcranAccueil, 'Aucun gala annoncé pour le moment'), findsOneWidget);
+    });
+
+    testWidgets('vitrine : compte à rebours jusqu\'au prochain gala, et la phrase change', (tester) async {
+      // Un gala dans 10 jours, quelle que soit la date du jour du test.
+      final debut = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 10));
+      final galaProche = Gala(
+        id: 9,
+        nom: 'Gala de Joal',
+        dateDebut: debut,
+        dateFin: debut.add(const Duration(days: 1)),
+        lieu: 'Arène de Joal',
+        region: 'Thiès',
+        statut: StatutGala.annonce,
+        mise: '500 000 FCFA',
+      );
+      await tester.pumpWidget(Mbappat221App(services: servicesFactices(galas: [galaProche])));
+      await tester.pumpAndSettle();
+
+      expect(texteDans(EcranAccueil, 'J-10 · Prochain gala'), findsOneWidget);
+      expect(texteDans(EcranAccueil, 'Le calendrier de tous les galas'), findsOneWidget);
+
+      // 3,5 s plus tard (temps simulé) : la phrase suivante.
+      await tester.pump(const Duration(milliseconds: 3500));
+      await tester.pumpAndSettle();
+      expect(texteDans(EcranAccueil, 'Les résultats de chaque finale'), findsOneWidget);
+      expect(texteDans(EcranAccueil, 'Le calendrier de tous les galas'), findsNothing);
     });
   });
 
@@ -363,9 +416,12 @@ void main() {
       expect(find.byType(EcranFicheLutteur), findsOneWidget);
       expect(texteDans(EcranFicheLutteur, 'Saison 2026-2027'), findsOneWidget);
       expect(texteDans(EcranFicheLutteur, '8'), findsOneWidget);              // points
-      expect(texteDans(EcranFicheLutteur, '150 000 FCFA'), findsOneWidget);   // total gagné
-      expect(texteDans(EcranFicheLutteur, '1 bœuf'), findsOneWidget);
-      expect(texteDans(EcranFicheLutteur, 'Victoire contre Olympique'), findsOneWidget);
+      expect(texteDans(EcranFicheLutteur, 'Finales disputées'), findsOneWidget);
+      expect(texteDans(EcranFicheLutteur, '150 000 FCFA'), findsNothing);    // l'argent gagné n'est plus affiché
+      expect(texteDans(EcranFicheLutteur, 'Finale remportée'), findsOneWidget); // 1 : au singulier
+      expect(texteDans(EcranFicheLutteur, 'Finale perdue'), findsOneWidget);
+      expect(texteDans(EcranFicheLutteur, '1 bœuf'), findsNothing);          // ni les lots reçus
+      expect(texteDans(EcranFicheLutteur, 'Finale remportée contre Olympique'), findsOneWidget);
       expect(texteDans(EcranFicheLutteur, '+5 pts'), findsOneWidget);
 
       await tester.pageBack();
@@ -393,7 +449,7 @@ void main() {
       expect(texteDans(EcranClassement, 'Bombardier Junior'), findsOneWidget);   // podium
       expect(texteDans(EcranClassement, '15 pts'), findsOneWidget);
       expect(texteDans(EcranClassement, 'Roc de Sine'), findsOneWidget);         // 4e place
-      expect(texteDans(EcranClassement, '2 V · 1 D · 300 000 FCFA'), findsOneWidget);
+      expect(texteDans(EcranClassement, '2 remportées · 1 perdue'), findsOneWidget);
     });
 
     testWidgets('une catégorie sans finale : message', (tester) async {
@@ -619,7 +675,7 @@ void main() {
       expect(texteDans(EcranGalas, 'Gala de Mbour'), findsOneWidget);
     });
 
-    testWidgets('la fiche d\'un gala terminé affiche vainqueur, perdant, gains et points', (tester) async {
+    testWidgets('la fiche d\'un gala terminé affiche vainqueur, perdant et points', (tester) async {
       ecranHaut(tester);
       await tester.pumpWidget(Mbappat221App(
         services: servicesFactices(
@@ -635,10 +691,11 @@ void main() {
 
       expect(texteDans(EcranFicheGala, 'Résultats'), findsOneWidget);
       expect(texteDans(EcranFicheGala, 'Lion de Fimela'), findsOneWidget);
-      expect(texteDans(EcranFicheGala, 'Vainqueur · 700 000 FCFA + 1 cheval'), findsOneWidget);
+      expect(texteDans(EcranFicheGala, 'Vainqueur'), findsOneWidget);
+      expect(texteDans(EcranFicheGala, 'Vainqueur · 700 000 FCFA + 1 cheval'), findsNothing);   // pas de gain affiché
       expect(texteDans(EcranFicheGala, '+30 pts'), findsOneWidget);
       expect(texteDans(EcranFicheGala, 'Modou Sarr'), findsOneWidget);
-      expect(texteDans(EcranFicheGala, 'Finaliste'), findsOneWidget);   // « — » : pas de gain affiché
+      expect(texteDans(EcranFicheGala, 'Finaliste'), findsOneWidget);
       expect(texteDans(EcranFicheGala, '+12 pts'), findsOneWidget);
       expect(texteDans(EcranFicheGala, 'Résultat pas encore saisi'), findsOneWidget);   // Poids Légers
 

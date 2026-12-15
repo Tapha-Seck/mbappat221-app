@@ -38,5 +38,10 @@ abstract final class Telephone {
   static Uri lienAppel(String numero) => Uri.parse('tel:+${international(numero)}');
 
   /// Lien WhatsApp : ouvre une discussion avec ce numéro (application ou site web).
-  static Uri lienWhatsApp(String numero) => Uri.parse('https://wa.me/${international(numero)}');
+  /// [message] (facultatif) : texte déjà écrit dans la zone de saisie, que l'utilisateur complète.
+  /// Uri.encodeComponent : « Je suis promoteur » → « Je%20suis%20promoteur » (≈ URLEncoder en Java).
+  static Uri lienWhatsApp(String numero, {String? message}) {
+    final base = 'https://wa.me/${international(numero)}';
+    return Uri.parse(message == null ? base : '$base?text=${Uri.encodeComponent(message)}');
+  }
 }

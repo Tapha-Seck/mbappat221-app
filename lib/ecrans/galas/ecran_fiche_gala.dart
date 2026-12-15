@@ -8,7 +8,7 @@
 //  - MaterialPageRoute : la « route » (l'écran + son animation d'ouverture).
 //
 // Le gala reçu de la liste contient déjà presque tout. Un seul appel réseau, et seulement si
-// le gala a pu commencer : ses RÉSULTATS (vainqueur, perdant, gains de chaque finale).
+// le gala a pu commencer : ses RÉSULTATS (vainqueur et perdant de chaque finale).
 
 import 'package:flutter/material.dart';
 
@@ -23,6 +23,7 @@ import 'package:mbappat221_app/outils/montants_fr.dart';
 import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
+import 'package:mbappat221_app/widgets/avatar_photo.dart';
 
 class EcranFicheGala extends StatelessWidget {
   const EcranFicheGala({super.key, required this.gala, required this.galaApi, this.lutteurApi});
@@ -75,6 +76,7 @@ class EcranFicheGala extends StatelessWidget {
           const SizedBox(height: 16),
 
           if (gala.estAnnule) const EtiquetteAnnule(),
+          if (gala.estMbappat && !gala.estAnnule) const EtiquetteMbappat(),
           Text(
             gala.nom,
             style: textes.headlineSmall?.copyWith(
@@ -321,7 +323,7 @@ class _SectionCategoriesState extends State<_SectionCategories> {
     VoidCallback? ouvrirFiche(Finaliste lutteur) => lutteurApi == null
         ? null
         : () => EcranFicheLutteur.ouvrir(context,
-        lutteurId: lutteur.id, titre: lutteur.nomAffiche, lutteurApi: lutteurApi);
+            lutteurId: lutteur.id, titre: lutteur.nomAffiche, lutteurApi: lutteurApi);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -385,7 +387,6 @@ class _ResultatCategorie extends StatelessWidget {
             _LigneFinaliste(
               lutteur: finale.vainqueur,
               role: 'Vainqueur',
-              gain: finale.gainVainqueur,
               points: pointsVainqueur,
               vainqueur: true,
               surAppui: ouvrirFiche(finale.vainqueur),
@@ -393,7 +394,6 @@ class _ResultatCategorie extends StatelessWidget {
             _LigneFinaliste(
               lutteur: finale.perdant,
               role: 'Finaliste',
-              gain: finale.gainPerdant,
               points: pointsPerdant,
               vainqueur: false,
               surAppui: ouvrirFiche(finale.perdant),
@@ -405,12 +405,12 @@ class _ResultatCategorie extends StatelessWidget {
   }
 }
 
-/// Un finaliste : trophée (vainqueur) ou silhouette, nom, rôle et gain, points gagnés à droite.
+/// Un finaliste : trophée (vainqueur) ou silhouette, nom, rôle, points gagnés à droite.
+/// Pas de gain affiché : on ne sait pas toujours ce que le lutteur a perçu.
 class _LigneFinaliste extends StatelessWidget {
   const _LigneFinaliste({
     required this.lutteur,
     required this.role,
-    required this.gain,
     required this.points,
     required this.vainqueur,
     required this.surAppui,
@@ -418,7 +418,6 @@ class _LigneFinaliste extends StatelessWidget {
 
   final Finaliste lutteur;
   final String role;
-  final String gain;
   final int? points;
   final bool vainqueur;
   final VoidCallback? surAppui;
@@ -426,8 +425,6 @@ class _LigneFinaliste extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final points = this.points;
-    // Le gain "—" (rien reçu) n'est pas affiché.
-    final detail = gain == '—' ? role : '$role · $gain';
     return InkWell(
       onTap: surAppui,   // null : pas d'effet au toucher
       borderRadius: BorderRadius.circular(10),
@@ -454,7 +451,7 @@ class _LigneFinaliste extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontWeight: vainqueur ? FontWeight.w800 : FontWeight.w600)),
-                  Text(detail, style: const TextStyle(fontSize: 13, color: Couleurs.grisTexte)),
+                  Text(role, style: const TextStyle(fontSize: 13, color: Couleurs.grisTexte)),
                 ],
               ),
             ),
@@ -514,18 +511,8 @@ class _LigneAnimateur extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = urlPhoto;
     return ListTile(
-      // CircleAvatar : un cercle avec une image, ou à défaut un texte (ici l'initiale du nom).
-      leading: CircleAvatar(
-        backgroundColor: Couleurs.or,
-        foregroundColor: Couleurs.noir,
-        backgroundImage: url == null ? null : NetworkImage(url),
-        // Obligatoire avec une image réseau : que faire si elle ne se charge pas (ici, rien).
-        onBackgroundImageError: url == null ? null : (erreur, pile) {},
-        child: url == null
-            ? Text(animateur.nom.isEmpty ? '?' : animateur.nom[0].toUpperCase(),
-            style: const TextStyle(fontWeight: FontWeight.w800))
-            : null,
-      ),
+      // Même rond que partout ailleurs : photo cadrée sur le visage, ou l'initiale.
+      leading: AvatarPhoto(nom: animateur.nom, url: url, rayon: 20),
       title: Text(animateur.nomAffiche, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(animateur.role.libelle),
     );

@@ -44,8 +44,9 @@ class LigneClassement {
 
   String get nomAffiche => surnom ?? nom;
 
-  /// « 3 V · 1 D »
-  String get bilanCourt => '$victoires V · $defaites D';
+  /// « 3 remportées · 1 perdue » (finales). Le « s » du pluriel seulement à partir de 2.
+  String get bilanCourt =>
+      '$victoires remportée${victoires > 1 ? 's' : ''} · $defaites perdue${defaites > 1 ? 's' : ''}';
 }
 
 class Classement {

@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:mbappat221_app/ecrans/galas/elements_gala.dart';
 import 'package:mbappat221_app/modeles/fiche_lutteur.dart';
 import 'package:mbappat221_app/outils/dates_fr.dart';
-import 'package:mbappat221_app/outils/montants_fr.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
 import 'package:mbappat221_app/widgets/avatar_photo.dart';
@@ -184,14 +183,17 @@ class _Bilan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // L'argent et les lots reçus ne sont pas affichés : on ne sait pas toujours ce que le lutteur a perçu.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Expanded(child: _Chiffre(valeur: '${bilan.points}', libelle: 'Points', enAvant: true)),
             const SizedBox(width: 8),
-            Expanded(child: _Chiffre(valeur: MontantsFr.fcfa(bilan.totalGagne), libelle: 'Gagné')),
+            Expanded(
+                child: _Chiffre(
+                    valeur: '${bilan.finalesDisputees}',
+                    libelle: bilan.finalesDisputees == 1 ? 'Finale disputée' : 'Finales disputées')),
           ],
         ),
         const SizedBox(height: 8),
@@ -199,36 +201,17 @@ class _Bilan extends StatelessWidget {
           children: [
             Expanded(
                 child: _Chiffre(
-                    valeur: '${bilan.victoires}', libelle: 'Victoires', couleur: Couleurs.vert)),
+                    valeur: '${bilan.victoires}',
+                    libelle: bilan.victoires == 1 ? 'Finale remportée' : 'Finales remportées',
+                    couleur: Couleurs.vert)),
             const SizedBox(width: 8),
             Expanded(
                 child: _Chiffre(
-                    valeur: '${bilan.defaites}', libelle: 'Défaites', couleur: Couleurs.rouge)),
+                    valeur: '${bilan.defaites}',
+                    libelle: bilan.defaites == 1 ? 'Finale perdue' : 'Finales perdues',
+                    couleur: Couleurs.rouge)),
           ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          bilan.finalesDisputees == 1
-              ? '1 finale disputée cette saison'
-              : '${bilan.finalesDisputees} finales disputées cette saison',
-          style: const TextStyle(color: Couleurs.grisTexte),
-        ),
-        if (bilan.lotsRecus.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final lot in bilan.lotsRecus)
-                Chip(
-                  avatar: const Icon(Icons.card_giftcard, size: 16, color: Couleurs.orTexte),
-                  label: Text(lot),
-                  backgroundColor: Couleurs.blanc,
-                  side: const BorderSide(color: Couleurs.bordure),
-                ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -277,7 +260,7 @@ class _Chiffre extends StatelessWidget {
   }
 }
 
-/// Une finale : V ou D en couleur, adversaire, gala, date, points et gain.
+/// Une finale : coupe ou croix en couleur, adversaire, gala, date et points (pas de gain affiché).
 class _LigneFinale extends StatelessWidget {
   const _LigneFinale({required this.finale});
 
@@ -299,17 +282,14 @@ class _LigneFinale extends StatelessWidget {
         radius: 18,
         backgroundColor: couleur,
         foregroundColor: Couleurs.blanc,
-        child: Text(finale.victoire ? 'V' : 'D', style: const TextStyle(fontWeight: FontWeight.w900)),
+        // Coupe pour une finale remportée, croix pour une finale perdue (comme dans le back-office).
+        child: Icon(finale.victoire ? Icons.emoji_events : Icons.close, size: 20),
       ),
       title: Text(
-        '${finale.victoire ? 'Victoire' : 'Défaite'} contre ${finale.adversaire}',
+        '${finale.victoire ? 'Finale remportée' : 'Finale perdue'} contre ${finale.adversaire}',
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(
-        finale.gainRecu == null ? details : '$details\nGain : ${finale.gainRecu}',
-        style: const TextStyle(height: 1.4),
-      ),
-      isThreeLine: finale.gainRecu != null,
+      subtitle: Text(details, style: const TextStyle(height: 1.4)),
       trailing: Text('+${finale.points} pts',
           style: TextStyle(fontWeight: FontWeight.w800, color: couleur)),
     );

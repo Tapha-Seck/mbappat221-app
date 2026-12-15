@@ -242,7 +242,6 @@ class _ChaineYoutube extends StatelessWidget {
 
   final String adresse;
 
-  static const _rougeYoutube = Color(0xFFE62117);
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +259,7 @@ class _ChaineYoutube extends StatelessWidget {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () => ouvrirLien(context, YouTube.lienChaine(adresse)),
-                    style: FilledButton.styleFrom(backgroundColor: _rougeYoutube),
+                    style: FilledButton.styleFrom(backgroundColor: Couleurs.rougeYoutube),
                     icon: const Icon(Icons.play_circle_fill),
                     label: const Text('Voir la chaîne'),
                   ),
@@ -272,8 +271,8 @@ class _ChaineYoutube extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => ouvrirLien(context, YouTube.lienAbonnement(adresse)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _rougeYoutube,
-                        side: const BorderSide(color: _rougeYoutube),
+                        foregroundColor: Couleurs.rougeYoutube,
+                        side: const BorderSide(color: Couleurs.rougeYoutube),
                       ),
                       icon: const Icon(Icons.notifications_active_outlined),
                       label: const Text('S\'abonner'),

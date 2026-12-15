@@ -17,6 +17,11 @@ void main() {
     expect(Telephone.lienWhatsApp('77 123 45 67').toString(), 'https://wa.me/221771234567');
   });
 
+  test('WhatsApp avec un message déjà écrit', () {
+    expect(Telephone.lienWhatsApp('77 123 45 67', message: 'Bonjour Mbappat 221').toString(),
+        'https://wa.me/221771234567?text=Bonjour%20Mbappat%20221');
+  });
+
   test('un numéro étranger est affiché tel quel', () {
     expect(Telephone.affichage('+33 6 12 34 56 78'), '+33 6 12 34 56 78');
   });

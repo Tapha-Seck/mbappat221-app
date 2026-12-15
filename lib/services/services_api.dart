@@ -8,6 +8,7 @@
 import 'package:mbappat221_app/services/animateur_api.dart';
 import 'package:mbappat221_app/services/classement_api.dart';
 import 'package:mbappat221_app/services/client_api.dart';
+import 'package:mbappat221_app/services/contact_api.dart';
 import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/services/recherche_api.dart';
@@ -21,6 +22,7 @@ class ServicesApi {
     required this.animateurs,
     required this.referentiel,
     required this.recherche,
+    required this.contact,
   });
 
   /// Les vrais services, branchés sur le serveur (utilisé par main.dart).
@@ -34,6 +36,7 @@ class ServicesApi {
       animateurs: AnimateurApi(client),
       referentiel: ReferentielApi(client),
       recherche: RechercheApi(client),
+      contact: ContactApi(client),
     );
   }
 
@@ -43,4 +46,5 @@ class ServicesApi {
   final AnimateurApi animateurs;
   final ReferentielApi referentiel;
   final RechercheApi recherche;   // la loupe de l'accueil
+  final ContactApi contact;       // page « Nous contacter »
 }

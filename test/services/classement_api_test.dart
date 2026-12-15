@@ -34,6 +34,6 @@ void main() {
     expect(classement.lignes.map((l) => l.rang), [1, 1]);   // égalité parfaite : même rang
     expect(classement.leader?.nomAffiche, 'Lion de Fimela');
     expect(classement.lignes.last.nomAffiche, 'Moussa Sarr');
-    expect(classement.lignes.first.bilanCourt, '1 V · 1 D');
+    expect(classement.lignes.first.bilanCourt, '1 remportée · 1 perdue');
   });
 }

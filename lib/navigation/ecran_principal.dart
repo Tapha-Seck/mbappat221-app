@@ -44,7 +44,7 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
       referentielApi: widget.services.referentiel,
       lutteurApi: widget.services.lutteurs,
     ),
-    EcranPlus(animateurApi: widget.services.animateurs),
+    EcranPlus(animateurApi: widget.services.animateurs, contactApi: widget.services.contact),
   ];
 
   @override

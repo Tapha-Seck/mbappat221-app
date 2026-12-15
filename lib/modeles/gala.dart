@@ -73,6 +73,7 @@ class Gala {
     this.miseTotale,
     this.afficheUrl,
     this.drapeaux = const [],
+    this.estMbappat = false,
   });
 
   final int id;
@@ -89,6 +90,10 @@ class Gala {
   final int? miseTotale;
   final String? afficheUrl;             // relative : "/fichiers/galas/3/xxx.jpg"
   final List<DrapeauCalendrier> drapeaux;
+
+  /// Un Mbappat : tournoi open à petite mise (champ « typeGala » = "MBAPPAT" côté serveur).
+  /// Un simple booléen suffit à l'application : elle n'affiche qu'un badge.
+  final bool estMbappat;
 
   factory Gala.fromJson(Map<String, dynamic> json) {
     return Gala(
@@ -111,6 +116,8 @@ class Gala {
       drapeaux: (json['drapeaux'] as List<dynamic>? ?? const [])
           .map((d) => DrapeauCalendrier.fromJson(d as Map<String, dynamic>))
           .toList(),
+      // Absent (ancienne version du serveur) : gala classique.
+      estMbappat: json['typeGala'] == 'MBAPPAT',
     );
   }
 

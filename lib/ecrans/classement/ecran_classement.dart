@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:mbappat221_app/ecrans/lutteurs/ecran_fiche_lutteur.dart';
 import 'package:mbappat221_app/modeles/categorie.dart';
 import 'package:mbappat221_app/modeles/classement.dart';
-import 'package:mbappat221_app/outils/montants_fr.dart';
 import 'package:mbappat221_app/services/classement_api.dart';
 import 'package:mbappat221_app/services/client_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
@@ -321,7 +320,7 @@ class _LigneRang extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text('${ligne.bilanCourt} · ${MontantsFr.fcfa(ligne.totalGagne)}',
+                    Text(ligne.bilanCourt,   // finales remportées · perdues (sans l'argent gagné)
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12, color: Couleurs.grisTexte)),

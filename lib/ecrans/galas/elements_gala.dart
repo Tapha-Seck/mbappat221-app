@@ -95,6 +95,22 @@ class EtiquetteAnnule extends StatelessWidget {
   }
 }
 
+/// Petit badge or « MBAPPAT » : tournoi open à petite mise.
+class EtiquetteMbappat extends StatelessWidget {
+  const EtiquetteMbappat({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: Couleurs.or, borderRadius: BorderRadius.circular(6)),
+      child: const Text('MBAPPAT',
+          style: TextStyle(color: Couleurs.noir, fontSize: 11, fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
 /// Titre de section dans la fiche : « Catégories », « Animation »...
 class TitreSection extends StatelessWidget {
   const TitreSection(this.texte, {super.key});
