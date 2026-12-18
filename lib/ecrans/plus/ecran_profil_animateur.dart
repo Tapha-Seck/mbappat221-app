@@ -306,6 +306,7 @@ class _LigneGala extends StatelessWidget {
     final (libelle, couleur) = switch (gala.statut) {
       StatutGala.annonce => ('À venir', Couleurs.orTexte),
       StatutGala.termine => ('Terminé', Couleurs.grisTexte),
+      StatutGala.reporte => ('Reporté', Couleurs.grisTexte),
       StatutGala.annule => ('Annulé', Couleurs.rouge),
       StatutGala.brouillon => ('Brouillon', Couleurs.grisTexte),
     };

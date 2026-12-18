@@ -15,6 +15,7 @@ class LigneClassement {
     required this.finales,
     required this.totalGagne,
     this.surnom,
+    this.photoUrl,
   });
 
   final int rang;          // deux lutteurs à égalité parfaite ont le même rang
@@ -26,6 +27,7 @@ class LigneClassement {
   final int defaites;
   final int finales;
   final int totalGagne;    // FCFA
+  final String? photoUrl;  // photo principale (chemin relatif), ou null : l'initiale s'affiche
 
   factory LigneClassement.fromJson(Map<String, dynamic> json) {
     final lutteur = json['lutteur'] as Map<String, dynamic>;
@@ -39,6 +41,7 @@ class LigneClassement {
       defaites: json['defaites'] as int,
       finales: json['finales'] as int,
       totalGagne: json['totalGagne'] as int,
+      photoUrl: json['photoUrl'] as String?,
     );
   }
 

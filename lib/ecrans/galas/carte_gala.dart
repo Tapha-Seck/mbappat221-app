@@ -46,6 +46,7 @@ class CarteGala extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (gala.estAnnule) const EtiquetteAnnule(),
+                    if (gala.estReporte) const EtiquetteReporte(),
                     if (gala.estMbappat && !gala.estAnnule) const EtiquetteMbappat(),
                     Text(
                       gala.nom,

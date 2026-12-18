@@ -95,6 +95,24 @@ class EtiquetteAnnule extends StatelessWidget {
   }
 }
 
+/// Badge bleu « REPORTÉ » : gala reporté à une date ultérieure (la date affichée n'est plus la bonne).
+class EtiquetteReporte extends StatelessWidget {
+  const EtiquetteReporte({super.key});
+
+  static const bleu = Color(0xFF1E5A8C);   // même ton que le statut « Reporté » du back-office
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: bleu, borderRadius: BorderRadius.circular(6)),
+      child: const Text('REPORTÉ · NOUVELLE DATE À VENIR',
+          style: TextStyle(color: Couleurs.blanc, fontSize: 11, fontWeight: FontWeight.w800)),
+    );
+  }
+}
+
 /// Petit badge or « MBAPPAT » : tournoi open à petite mise.
 class EtiquetteMbappat extends StatelessWidget {
   const EtiquetteMbappat({super.key});

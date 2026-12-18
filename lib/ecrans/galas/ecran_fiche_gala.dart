@@ -76,6 +76,7 @@ class EcranFicheGala extends StatelessWidget {
           const SizedBox(height: 16),
 
           if (gala.estAnnule) const EtiquetteAnnule(),
+          if (gala.estReporte) const EtiquetteReporte(),
           if (gala.estMbappat && !gala.estAnnule) const EtiquetteMbappat(),
           Text(
             gala.nom,

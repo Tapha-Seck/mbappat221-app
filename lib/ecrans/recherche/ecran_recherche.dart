@@ -245,6 +245,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
     // switch « expression » : renvoie une valeur (≈ le switch avec -> de Java 21).
     return switch (gala.statut) {
       StatutGala.annule => 'Annulé · $lieu',
+      StatutGala.reporte => 'Reporté · $lieu',
       StatutGala.termine => 'Terminé · $lieu',
       _ => lieu,   // « _ » : tous les autres cas (≈ default)
     };

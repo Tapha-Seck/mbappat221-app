@@ -17,6 +17,7 @@ import 'package:mbappat221_app/services/client_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/services/referentiel_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
+import 'package:mbappat221_app/widgets/avatar_photo.dart';
 import 'package:mbappat221_app/widgets/filtres_categories.dart';
 
 class EcranClassement extends StatefulWidget {
@@ -116,6 +117,9 @@ class _EcranClassementState extends State<EcranClassement> {
                   key: ValueKey(categorieId),
                   chargement: _classementDe(categorieId),
                   surActualiser: _actualiser,
+                  // « Tear-off » : on passe la MÉTHODE elle-même (sans l'appeler), comme
+                  // lutteurApi::urlFichier en Java. Elle transforme un chemin relatif en adresse complète.
+                  urlPhoto: widget.lutteurApi.urlFichier,
                   surLutteur: (ligne) => EcranFicheLutteur.ouvrir(
                     context,
                     lutteurId: ligne.lutteurId,
@@ -137,11 +141,13 @@ class _ClassementCategorie extends StatelessWidget {
     super.key,
     required this.chargement,
     required this.surActualiser,
+    required this.urlPhoto,
     required this.surLutteur,
   });
 
   final Future<Classement> chargement;
   final VoidCallback surActualiser;
+  final String? Function(String? chemin) urlPhoto;
   final ValueChanged<LigneClassement> surLutteur;
 
   @override
@@ -181,13 +187,14 @@ class _ClassementCategorie extends StatelessWidget {
               )
             else ...[
               // take(3) : les 3 premières lignes (≈ stream().limit(3)).
-              _Podium(premiers: lignes.take(3).toList(), surLutteur: surLutteur),
+              _Podium(premiers: lignes.take(3).toList(), urlPhoto: urlPhoto, surLutteur: surLutteur),
               const SizedBox(height: 16),
               // skip(3) : toutes les lignes après les 3 premières (≈ stream().skip(3)).
               for (final ligne in lignes.skip(3))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: _LigneRang(ligne: ligne, surAppui: () => surLutteur(ligne)),
+                  child: _LigneRang(
+                      ligne: ligne, urlPhoto: urlPhoto(ligne.photoUrl), surAppui: () => surLutteur(ligne)),
                 ),
             ],
           ],
@@ -199,9 +206,10 @@ class _ClassementCategorie extends StatelessWidget {
 
 /// Le podium : 2e à gauche, 1er au centre (plus haut), 3e à droite.
 class _Podium extends StatelessWidget {
-  const _Podium({required this.premiers, required this.surLutteur});
+  const _Podium({required this.premiers, required this.urlPhoto, required this.surLutteur});
 
   final List<LigneClassement> premiers;   // 1 à 3 lignes
+  final String? Function(String? chemin) urlPhoto;
   final ValueChanged<LigneClassement> surLutteur;
 
   static const _argent = Color(0xFFB8BCC2);
@@ -231,6 +239,7 @@ class _Podium extends StatelessWidget {
               child: index < premiers.length
                   ? _Marche(
                 ligne: premiers[index],
+                urlPhoto: urlPhoto(premiers[index].photoUrl),
                 hauteur: hauteur,
                 couleur: couleur,
                 surAppui: () => surLutteur(premiers[index]),
@@ -244,9 +253,16 @@ class _Podium extends StatelessWidget {
 }
 
 class _Marche extends StatelessWidget {
-  const _Marche({required this.ligne, required this.hauteur, required this.couleur, required this.surAppui});
+  const _Marche({
+    required this.ligne,
+    required this.urlPhoto,
+    required this.hauteur,
+    required this.couleur,
+    required this.surAppui,
+  });
 
   final LigneClassement ligne;
+  final String? urlPhoto;   // adresse complète, ou null
   final double hauteur;
   final Color couleur;
   final VoidCallback surAppui;
@@ -259,6 +275,13 @@ class _Marche extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
           children: [
+            // La photo dans un anneau de la couleur de la marche (or, argent, bronze).
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(color: couleur, shape: BoxShape.circle),
+              child: AvatarPhoto(nom: ligne.nomAffiche, url: urlPhoto, rayon: 28),
+            ),
+            const SizedBox(height: 6),
             Text(ligne.nomAffiche,
                 textAlign: TextAlign.center,
                 maxLines: 2,
@@ -287,9 +310,10 @@ class _Marche extends StatelessWidget {
 
 /// Une ligne du classement à partir de la 4e place.
 class _LigneRang extends StatelessWidget {
-  const _LigneRang({required this.ligne, required this.surAppui});
+  const _LigneRang({required this.ligne, required this.urlPhoto, required this.surAppui});
 
   final LigneClassement ligne;
+  final String? urlPhoto;   // adresse complète, ou null
   final VoidCallback surAppui;
 
   @override
@@ -312,6 +336,8 @@ class _LigneRang extends StatelessWidget {
                 child: Text('${ligne.rang}',
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
+              AvatarPhoto(nom: ligne.nomAffiche, url: urlPhoto, rayon: 22),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

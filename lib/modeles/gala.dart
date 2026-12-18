@@ -10,6 +10,7 @@ import 'package:mbappat221_app/modeles/animateur.dart';
 enum StatutGala {
   brouillon('Brouillon'),
   annonce('Annoncé'),
+  reporte('Reporté'),     // reporté à une date ultérieure (le serveur envoie "REPORTE")
   termine('Terminé'),
   annule('Annulé');
 
@@ -122,4 +123,5 @@ class Gala {
   }
 
   bool get estAnnule => statut == StatutGala.annule;
+  bool get estReporte => statut == StatutGala.reporte;
 }

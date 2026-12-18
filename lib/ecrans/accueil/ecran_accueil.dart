@@ -23,6 +23,7 @@ import 'package:mbappat221_app/services/classement_api.dart';
 import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
+import 'package:mbappat221_app/widgets/avatar_photo.dart';
 import 'package:mbappat221_app/widgets/carrousel.dart';
 
 class EcranAccueil extends StatefulWidget {
@@ -266,7 +267,8 @@ class _CompteARebours extends StatelessWidget {
     return FutureBuilder<PageResultats<Gala>>(
       future: prochainGala,
       builder: (context, etat) {
-        final galas = etat.data?.contenu ?? const <Gala>[];
+        // Le compte à rebours vise le premier gala ANNONCÉ : pas un gala reporté ou annulé.
+        final galas = (etat.data?.contenu ?? const <Gala>[]).where((g) => g.statut == StatutGala.annonce);
         final libelle = galas.isEmpty ? null : texte(galas.first, DateTime.now());
         if (libelle == null) {
           return const SizedBox(height: 30);   // garde la même hauteur : la vitrine ne « saute » pas
@@ -466,6 +468,7 @@ class _LeadersSaisonState extends State<_LeadersSaison> {
                 _LigneLeader(
                   categorie: avecLeader[i].categorieNom,
                   leader: avecLeader[i].leader!,
+                  urlPhoto: widget.lutteurApi.urlFichier(avecLeader[i].leader!.photoUrl),
                   surAppui: () => EcranFicheLutteur.ouvrir(
                     context,
                     lutteurId: avecLeader[i].leader!.lutteurId,
@@ -483,20 +486,35 @@ class _LeadersSaisonState extends State<_LeadersSaison> {
 }
 
 class _LigneLeader extends StatelessWidget {
-  const _LigneLeader({required this.categorie, required this.leader, required this.surAppui});
+  const _LigneLeader({required this.categorie, required this.leader, required this.urlPhoto, required this.surAppui});
 
   final String categorie;
   final LigneClassement leader;
+  final String? urlPhoto;   // adresse complète, ou null : l'initiale
   final VoidCallback surAppui;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       onTap: surAppui,
-      leading: const CircleAvatar(
-        backgroundColor: Couleurs.or,
-        foregroundColor: Couleurs.noir,
-        child: Icon(Icons.emoji_events, size: 20),
+      // La photo du leader, avec une petite coupe dorée en bas à droite.
+      leading: SizedBox(
+        width: 46,
+        height: 46,
+        child: Stack(
+          children: [
+            AvatarPhoto(nom: leader.nomAffiche, url: urlPhoto, rayon: 22),
+            const Positioned(
+              right: 0,
+              bottom: 0,
+              child: CircleAvatar(
+                radius: 10,
+                backgroundColor: Couleurs.or,
+                child: Icon(Icons.emoji_events, size: 13, color: Couleurs.noir),
+              ),
+            ),
+          ],
+        ),
       ),
       title: Text(leader.nomAffiche, style: const TextStyle(fontWeight: FontWeight.w800)),
       subtitle: Text(categorie),

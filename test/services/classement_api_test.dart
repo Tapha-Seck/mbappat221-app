@@ -19,7 +19,8 @@ void main() {
   "categorieId": 4, "categorieNom": "Poids Légers", "saisonId": 1, "saisonLibelle": "2026-2027",
   "lignes": [
     {"rang": 1, "lutteur": {"id": 5, "nom": "Moussa Ndiaye", "surnom": "Lion de Fimela"},
-     "points": 8, "victoires": 1, "defaites": 1, "finales": 2, "totalGagne": 150000},
+     "points": 8, "victoires": 1, "defaites": 1, "finales": 2, "totalGagne": 150000,
+     "photoUrl": "/fichiers/lutteurs/5/a.jpg"},
     {"rang": 1, "lutteur": {"id": 6, "nom": "Moussa Sarr", "surnom": null},
      "points": 8, "victoires": 1, "defaites": 1, "finales": 2, "totalGagne": 150000}
   ]
@@ -35,5 +36,7 @@ void main() {
     expect(classement.leader?.nomAffiche, 'Lion de Fimela');
     expect(classement.lignes.last.nomAffiche, 'Moussa Sarr');
     expect(classement.lignes.first.bilanCourt, '1 remportée · 1 perdue');
+    expect(classement.lignes.first.photoUrl, '/fichiers/lutteurs/5/a.jpg');
+    expect(classement.lignes.last.photoUrl, isNull);   // pas de photo : l'initiale s'affiche
   });
 }

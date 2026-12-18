@@ -151,4 +151,13 @@ void main() {
     expect(Gala.fromJson(json('GALA')).estMbappat, isFalse);
     expect(Gala.fromJson(json(null)).estMbappat, isFalse);
   });
+
+  test('statut « REPORTE » : gala reporté (badge), ni annulé ni annoncé', () {
+    final json = (jsonDecode(_jsonCalendrier)['contenu'] as List).single as Map<String, dynamic>;
+    final reporte = Gala.fromJson({...json, 'statut': 'REPORTE'});   // « ... » : copie de la Map (≈ new HashMap<>(json))
+
+    expect(reporte.statut, StatutGala.reporte);
+    expect(reporte.estReporte, isTrue);
+    expect(reporte.estAnnule, isFalse);
+  });
 }
