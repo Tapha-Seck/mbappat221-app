@@ -1,11 +1,28 @@
+// Fichier : android/app/build.gradle.kts
+// Construction de l'application Android (≈ le pom.xml de la partie Android, écrit en Kotlin).
+
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// La clé de signature (« upload key ») : ses mots de passe sont lus dans android/key.properties,
+// un fichier IGNORÉ par Git (comme les secrets hors de application.yaml côté API).
+// Properties ≈ java.util.Properties, exactement la même classe qu'en Java.
+val proprietesCle = Properties()
+val fichierCle = rootProject.file("key.properties")
+if (fichierCle.exists()) {
+    proprietesCle.load(FileInputStream(fichierCle))
+}
+
 android {
-    namespace = "sn.mbappat221.mbappat221_app"
+    // Identifiant définitif de l'application sur le Play Store (ne plus JAMAIS le changer après
+    // le premier envoi) : le nom de domaine à l'envers, comme un package Java.
+    namespace = "com.mbappat221.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +32,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "sn.mbappat221.mbappat221_app"
+        applicationId = "com.mbappat221.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +45,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (fichierCle.exists()) {
+                keyAlias = proprietesCle.getProperty("keyAlias")
+                keyPassword = proprietesCle.getProperty("keyPassword")
+                storeFile = file(proprietesCle.getProperty("storeFile"))
+                storePassword = proprietesCle.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Avec key.properties : signée avec la clé d'envoi (obligatoire pour le Play Store).
+            // Sans (autre PC, test rapide) : clé de débogage, pour que « flutter run --release » marche.
+            signingConfig = if (fichierCle.exists()) signingConfigs.getByName("release")
+                            else signingConfigs.getByName("debug")
         }
     }
 }

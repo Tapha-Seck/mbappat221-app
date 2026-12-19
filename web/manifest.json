@@ -1,11 +1,11 @@
 {
-    "name": "mbappat221_app",
-    "short_name": "mbappat221_app",
+    "name": "Mbappat 221",
+    "short_name": "Mbappat 221",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#050301",
     "theme_color": "#050301",
-    "description": "A new Flutter project.",
+    "description": "La lutte simple sénégalaise : galas, résultats, classement, lutteurs et animateurs.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

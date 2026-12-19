@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Accès à Internet : OBLIGATOIRE pour lire l'API. Flutter ne l'ajoute tout seul qu'en mode
+         débogage : sans cette ligne, la version du Play Store n'afficherait aucune donnée. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="mbappat221_app"
+        android:label="Mbappat 221"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -40,6 +43,20 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Depuis Android 11, une application doit déclarer les liens qu'elle ouvre ailleurs
+             (url_launcher) : pages web, WhatsApp et YouTube (https), appels (tel) et e-mails (mailto). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
         </intent>
     </queries>
 </manifest>

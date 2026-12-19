@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:mbappat221_app/ecrans/galas/elements_gala.dart';
+import 'package:mbappat221_app/outils/liens.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
 
 class EcranAPropos extends StatelessWidget {
@@ -11,6 +12,9 @@ class EcranAPropos extends StatelessWidget {
 
   /// À garder identique à la « version » de pubspec.yaml (sans le « +1 »).
   static const version = '1.0.0';
+
+  /// La politique de confidentialité (exigée par Google Play), publiée avec le site web.
+  static final politiqueConfidentialite = Uri.parse('https://mbappat221.com/confidentialite.html');
 
   static Future<void> ouvrir(BuildContext context) {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) => const EcranAPropos()));
@@ -74,7 +78,16 @@ class EcranAPropos extends StatelessWidget {
             titre: 'Les galas en pay-per-view',
             texte: 'Regarder les galas en direct, au Sénégal comme à l\'étranger.',
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          // TextButton : un bouton « lien », sans fond (≈ un <a> dans une page web).
+          Center(
+            child: TextButton.icon(
+              onPressed: () => ouvrirLien(context, politiqueConfidentialite),
+              icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+              label: const Text('Politique de confidentialité'),
+            ),
+          ),
+          const SizedBox(height: 8),
           const Text('Version $version',
               textAlign: TextAlign.center, style: TextStyle(color: Couleurs.grisTexte)),
         ],

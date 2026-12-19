@@ -1,4 +1,4 @@
-package sn.mbappat221.mbappat221_app
+package com.mbappat221.app
 
 import io.flutter.embedding.android.FlutterActivity
 
