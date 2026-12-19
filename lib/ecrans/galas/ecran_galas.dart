@@ -22,13 +22,17 @@ import 'package:mbappat221_app/modeles/page_resultats.dart';
 import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
+import 'package:mbappat221_app/widgets/barre_mbappat.dart';
 
 class EcranGalas extends StatelessWidget {
-  const EcranGalas({super.key, required this.galaApi, required this.lutteurApi});
+  const EcranGalas({super.key, required this.galaApi, required this.lutteurApi, this.surRecherche});
 
   /// Les services sont reçus par le constructeur (injection, comme en Spring).
   final GalaApi galaApi;
   final LutteurApi lutteurApi;   // pour ouvrir la fiche d'un finaliste depuis les résultats
+
+  /// La loupe de la barre : ouvre la recherche générale (null = pas de loupe).
+  final VoidCallback? surRecherche;
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +41,10 @@ class EcranGalas extends StatelessWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Galas', style: TextStyle(fontWeight: FontWeight.w800)),
-          // « bottom » : un widget collé sous le titre de la barre, ici les onglets.
-          bottom: const TabBar(
+        // La barre commune (logo à gauche, loupe à droite), avec les onglets collés dessous.
+        appBar: BarreMbappat(
+          surRecherche: surRecherche,
+          bas: const TabBar(
             labelColor: Couleurs.noir,
             unselectedLabelColor: Couleurs.grisTexte,
             indicatorColor: Couleurs.or,

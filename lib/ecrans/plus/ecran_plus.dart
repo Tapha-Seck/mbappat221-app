@@ -10,20 +10,22 @@ import 'package:mbappat221_app/ecrans/plus/ecran_contact.dart';
 import 'package:mbappat221_app/services/animateur_api.dart';
 import 'package:mbappat221_app/services/contact_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
+import 'package:mbappat221_app/widgets/barre_mbappat.dart';
 import 'package:mbappat221_app/widgets/pastille_icone.dart';
 
 class EcranPlus extends StatelessWidget {
-  const EcranPlus({super.key, required this.animateurApi, required this.contactApi});
+  const EcranPlus({super.key, required this.animateurApi, required this.contactApi, this.surRecherche});
 
   final AnimateurApi animateurApi;
   final ContactApi contactApi;
 
+  /// La loupe de la barre : ouvre la recherche générale (null = pas de loupe).
+  final VoidCallback? surRecherche;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Plus', style: TextStyle(fontWeight: FontWeight.w800)),
-      ),
+      appBar: BarreMbappat(surRecherche: surRecherche),   // logo à gauche, loupe à droite
       // ListView : une liste qui défile (comme un <ul> dans une page web).
       body: ListView(
         children: [

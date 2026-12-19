@@ -34,18 +34,31 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
       galaApi: widget.services.galas,
       classementApi: widget.services.classements,
       lutteurApi: widget.services.lutteurs,
-      // La loupe ouvre la recherche générale, qui reçoit TOUS les services.
-      surRecherche: () => EcranRecherche.ouvrir(context, widget.services),
+      surRecherche: _ouvrirRecherche,
     ),
-    EcranGalas(galaApi: widget.services.galas, lutteurApi: widget.services.lutteurs),
-    EcranLutteurs(lutteurApi: widget.services.lutteurs, referentielApi: widget.services.referentiel),
+    EcranGalas(galaApi: widget.services.galas, lutteurApi: widget.services.lutteurs, surRecherche: _ouvrirRecherche),
+    EcranLutteurs(
+      lutteurApi: widget.services.lutteurs,
+      referentielApi: widget.services.referentiel,
+      surRecherche: _ouvrirRecherche,
+    ),
     EcranClassement(
       classementApi: widget.services.classements,
       referentielApi: widget.services.referentiel,
       lutteurApi: widget.services.lutteurs,
+      surRecherche: _ouvrirRecherche,
     ),
-    EcranPlus(animateurApi: widget.services.animateurs, contactApi: widget.services.contact),
+    EcranPlus(
+      animateurApi: widget.services.animateurs,
+      contactApi: widget.services.contact,
+      surRecherche: _ouvrirRecherche,
+    ),
   ];
+
+  /// La loupe de CHAQUE onglet ouvre la même recherche générale, qui reçoit tous les services.
+  /// Passée sans parenthèses (« surRecherche: _ouvrirRecherche ») : on transmet la méthode elle-même,
+  /// comme une référence de méthode Java (this::ouvrirRecherche).
+  void _ouvrirRecherche() => EcranRecherche.ouvrir(context, widget.services);
 
   @override
   Widget build(BuildContext context) {

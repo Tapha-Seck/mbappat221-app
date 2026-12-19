@@ -22,13 +22,17 @@ import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/services/referentiel_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
 import 'package:mbappat221_app/widgets/avatar_photo.dart';
+import 'package:mbappat221_app/widgets/barre_mbappat.dart';
 import 'package:mbappat221_app/widgets/filtres_categories.dart';
 
 class EcranLutteurs extends StatefulWidget {
-  const EcranLutteurs({super.key, required this.lutteurApi, required this.referentielApi});
+  const EcranLutteurs({super.key, required this.lutteurApi, required this.referentielApi, this.surRecherche});
 
   final LutteurApi lutteurApi;
   final ReferentielApi referentielApi;
+
+  /// La loupe de la barre : ouvre la recherche générale (null = pas de loupe).
+  final VoidCallback? surRecherche;
 
   @override
   State<EcranLutteurs> createState() => _EcranLutteursState();
@@ -177,9 +181,9 @@ class _EcranLutteursState extends State<EcranLutteurs> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lutteurs', style: TextStyle(fontWeight: FontWeight.w800)),
-      ),
+      // La barre commune : logo à gauche, loupe (recherche générale) à droite.
+      // Le champ juste en dessous, lui, filtre seulement la liste des lutteurs.
+      appBar: BarreMbappat(surRecherche: widget.surRecherche),
       body: Column(
         children: [
           Padding(

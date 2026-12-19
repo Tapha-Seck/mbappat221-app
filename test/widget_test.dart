@@ -202,6 +202,32 @@ void main() {
       expect(ongletActif(tester), 3);
     });
 
+    testWidgets('les 5 onglets ont la même barre : logo à gauche, loupe à droite', (tester) async {
+      await tester.pumpWidget(Mbappat221App(services: servicesFactices()));
+      await tester.pumpAndSettle();
+
+      for (final libelle in ['Accueil', 'Galas', 'Lutteurs', 'Classement', 'Plus']) {
+        await tester.tap(ongletNomme(libelle));
+        await tester.pumpAndSettle();
+        // Seul l'onglet visible compte : les finders ignorent les écrans cachés de l'IndexedStack.
+        expect(find.image(const AssetImage('assets/images/logo_mbappat221.png')), findsOneWidget,
+            reason: 'logo sur $libelle');
+        expect(find.byTooltip('Rechercher'), findsOneWidget, reason: 'loupe sur $libelle');
+        expect(tester.widget<AppBar>(find.byType(AppBar)).centerTitle, isFalse, reason: 'logo à gauche sur $libelle');
+      }
+    });
+
+    testWidgets('la loupe d\'un autre onglet que l\'accueil ouvre aussi la recherche', (tester) async {
+      await tester.pumpWidget(Mbappat221App(services: servicesFactices()));
+      await tester.tap(ongletNomme('Classement'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Rechercher'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EcranRecherche), findsOneWidget);
+    });
+
     testWidgets('Plus → Nous contacter : raisons, numéros et e-mail ; réseaux vides masqués', (tester) async {
       ecranHaut(tester);
       await tester.pumpWidget(Mbappat221App(

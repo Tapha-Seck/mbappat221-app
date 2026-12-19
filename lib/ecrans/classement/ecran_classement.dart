@@ -1,6 +1,7 @@
 // Fichier : lib/ecrans/classement/ecran_classement.dart
 // Onglet « Classement » : le classement de la saison, catégorie par catégorie,
-// avec un podium pour les 3 premiers. Un appui sur un lutteur ouvre sa fiche.
+// avec un podium pour les 3 premiers (leurs photos remplissent les marches). Un appui sur un lutteur
+// ouvre sa fiche.
 //
 // Nouveaux concepts :
 //  - Map<int, Future<...>> : un cache des classements déjà demandés. Revenir sur une catégorie
@@ -18,6 +19,7 @@ import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/services/referentiel_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
 import 'package:mbappat221_app/widgets/avatar_photo.dart';
+import 'package:mbappat221_app/widgets/barre_mbappat.dart';
 import 'package:mbappat221_app/widgets/filtres_categories.dart';
 
 class EcranClassement extends StatefulWidget {
@@ -26,11 +28,15 @@ class EcranClassement extends StatefulWidget {
     required this.classementApi,
     required this.referentielApi,
     required this.lutteurApi,
+    this.surRecherche,
   });
 
   final ClassementApi classementApi;
   final ReferentielApi referentielApi;
   final LutteurApi lutteurApi;   // pour ouvrir la fiche d'un lutteur
+
+  /// La loupe de la barre : ouvre la recherche générale (null = pas de loupe).
+  final VoidCallback? surRecherche;
 
   @override
   State<EcranClassement> createState() => _EcranClassementState();
@@ -73,8 +79,10 @@ class _EcranClassementState extends State<EcranClassement> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Classement', style: TextStyle(fontWeight: FontWeight.w800)),
+      // La barre commune. « Actualiser » se place AVANT la loupe : la loupe reste tout à droite,
+      // à la même place que sur les autres onglets.
+      appBar: BarreMbappat(
+        surRecherche: widget.surRecherche,
         actions: [
           IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: _actualiser),
         ],
@@ -205,6 +213,8 @@ class _ClassementCategorie extends StatelessWidget {
 }
 
 /// Le podium : 2e à gauche, 1er au centre (plus haut), 3e à droite.
+/// Chaque marche est remplie par la PHOTO du lutteur (plus de chiffre géant) :
+/// on reconnaît le lutteur d'un coup d'œil. Le rang reste lisible dans une petite pastille.
 class _Podium extends StatelessWidget {
   const _Podium({required this.premiers, required this.urlPhoto, required this.surLutteur});
 
@@ -218,10 +228,11 @@ class _Podium extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // L'ordre d'affichage : 2e, 1er, 3e (seulement ceux qui existent).
+    // Les marches sont plus hautes qu'avant : elles portent maintenant une photo.
     final places = <(int, double, Color)>[   // un « record » Dart : (index, hauteur, couleur)
-      (1, 84.0, _argent),
-      (0, 116.0, Couleurs.or),
-      (2, 64.0, _bronze),
+      (1, 124.0, _argent),
+      (0, 156.0, Couleurs.or),
+      (2, 104.0, _bronze),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
@@ -238,12 +249,12 @@ class _Podium extends StatelessWidget {
             Expanded(
               child: index < premiers.length
                   ? _Marche(
-                ligne: premiers[index],
-                urlPhoto: urlPhoto(premiers[index].photoUrl),
-                hauteur: hauteur,
-                couleur: couleur,
-                surAppui: () => surLutteur(premiers[index]),
-              )
+                      ligne: premiers[index],
+                      urlPhoto: urlPhoto(premiers[index].photoUrl),
+                      hauteur: hauteur,
+                      couleur: couleur,
+                      surAppui: () => surLutteur(premiers[index]),
+                    )
                   : const SizedBox.shrink(),
             ),
         ],
@@ -252,6 +263,8 @@ class _Podium extends StatelessWidget {
   }
 }
 
+/// Une marche du podium : le nom et les points au-dessus, puis la marche elle-même,
+/// encadrée de sa couleur (or, argent, bronze) et remplie par la photo du lutteur.
 class _Marche extends StatelessWidget {
   const _Marche({
     required this.ligne,
@@ -275,13 +288,6 @@ class _Marche extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
           children: [
-            // La photo dans un anneau de la couleur de la marche (or, argent, bronze).
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(color: couleur, shape: BoxShape.circle),
-              child: AvatarPhoto(nom: ligne.nomAffiche, url: urlPhoto, rayon: 28),
-            ),
-            const SizedBox(height: 6),
             Text(ligne.nomAffiche,
                 textAlign: TextAlign.center,
                 maxLines: 2,
@@ -291,19 +297,90 @@ class _Marche extends StatelessWidget {
             Text('${ligne.points} pts',
                 style: const TextStyle(color: Couleurs.orTexte, fontWeight: FontWeight.w800, fontSize: 12)),
             const SizedBox(height: 6),
+            // La marche : un cadre de la couleur du rang (4 px en haut et sur les côtés)...
             Container(
               height: hauteur,
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
               decoration: BoxDecoration(
                 color: couleur,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               ),
-              alignment: Alignment.center,
-              child: Text('${ligne.rang}',
-                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Couleurs.noir)),
+              // ... et la photo à l'intérieur. ClipRRect découpe son enfant avec des coins arrondis
+              // (≈ border-radius + overflow: hidden en CSS).
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+                // Stack : la photo en fond, la pastille du rang posée par-dessus, en bas.
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _PhotoMarche(nom: ligne.nomAffiche, url: urlPhoto),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 6,
+                      child: Center(child: _PastilleRang(rang: ligne.rang, couleur: couleur)),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// La photo qui remplit la marche, cadrée vers le HAUT (le visage) comme les avatars ronds.
+/// Sans photo (ou si elle ne se charge pas) : l'initiale dorée sur fond noir.
+class _PhotoMarche extends StatelessWidget {
+  const _PhotoMarche({required this.nom, required this.url});
+
+  final String nom;
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final initiale = Container(
+      color: Couleurs.noir,
+      alignment: Alignment.center,
+      child: Text(nom.isEmpty ? '?' : nom[0].toUpperCase(),
+          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Couleurs.or)),
+    );
+    final adresse = url;
+    if (adresse == null) {
+      return initiale;
+    }
+    return Image.network(
+      adresse,
+      fit: BoxFit.cover,                        // remplit la marche, sans déformer
+      alignment: const Alignment(0, -0.6),      // garde le haut de la photo : le visage
+      errorBuilder: (context, erreur, pile) => initiale,   // photo introuvable : l'initiale
+    );
+  }
+}
+
+/// Le rang (1, 2, 3) dans une petite pastille ronde de la couleur de la marche, bordée de blanc
+/// pour rester lisible sur n'importe quelle photo.
+class _PastilleRang extends StatelessWidget {
+  const _PastilleRang({required this.rang, required this.couleur});
+
+  final int rang;
+  final Color couleur;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: couleur,
+        shape: BoxShape.circle,
+        border: Border.all(color: Couleurs.blanc, width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 4)],
+      ),
+      child: Text('$rang', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Couleurs.noir)),
     );
   }
 }

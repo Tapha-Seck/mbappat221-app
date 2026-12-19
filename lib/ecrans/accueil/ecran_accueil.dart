@@ -24,6 +24,7 @@ import 'package:mbappat221_app/services/gala_api.dart';
 import 'package:mbappat221_app/services/lutteur_api.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
 import 'package:mbappat221_app/widgets/avatar_photo.dart';
+import 'package:mbappat221_app/widgets/barre_mbappat.dart';
 import 'package:mbappat221_app/widgets/carrousel.dart';
 
 class EcranAccueil extends StatefulWidget {
@@ -65,31 +66,9 @@ class _EcranAccueilState extends State<EcranAccueil> {
 
   @override
   Widget build(BuildContext context) {
-    final surRecherche = widget.surRecherche;
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 64,
-        // Le logo à GAUCHE, à la place du titre texte. Image.asset lit une image EMBARQUÉE dans
-        // l'application (déclarée dans pubspec.yaml, section assets), comme une ressource de src/main/resources.
-        title: Image.asset(
-          'assets/images/logo_mbappat221.png',
-          height: 46,
-          semanticLabel: 'Mbappat 221',   // lu à voix haute par les lecteurs d'écran (accessibilité)
-        ),
-        // « actions » : la zone tout à DROITE de la barre (une liste de widgets, souvent des icônes).
-        // La loupe y est posée. Pas de fonction de recherche fournie (null) : pas de loupe.
-        actions: [
-          if (surRecherche != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: IconButton(
-                tooltip: 'Rechercher',
-                icon: const Icon(Icons.search, size: 28),
-                onPressed: surRecherche,
-              ),
-            ),
-        ],
-      ),
+      // La barre commune aux 5 onglets : logo à gauche, loupe à droite (lib/widgets/barre_mbappat.dart).
+      appBar: BarreMbappat(surRecherche: widget.surRecherche),
       // ListView avec padding : tout le contenu défile si l'écran est trop petit.
       body: ListView(
         padding: const EdgeInsets.all(16),
