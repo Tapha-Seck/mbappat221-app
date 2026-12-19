@@ -36,9 +36,11 @@ class EcranPresentation extends StatefulWidget {
     texte: 'Toute la lutte simple sénégalaise dans ta poche : galas, lutteurs, résultats et classements.',
     ),
     (
-    fond: null,   // en attendant les captures de l'application
-    voile: 0,
-    icone: Icons.emoji_events,
+    // Le podium dans l'arène : l'image est déjà sombre dans sa moitié basse, prévue pour le texte.
+    // Voile à 0.55 : le dégradé commence sous le sable, le trophée et le podium restent intacts.
+    fond: 'assets/images/presentation/classement.jpg',
+    voile: 0.55,
+    icone: null,
     logo: false,
     titre: 'Galas et classement',
     texte: 'Le calendrier des galas avec leurs affiches, les résultats des finales et le classement '
