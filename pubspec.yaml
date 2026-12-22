@@ -67,7 +67,7 @@ flutter_launcher_icons:
   image_path: "assets/icone/icone_app.png"
   android: true
   min_sdk_android: 21
-  adaptive_icon_background: "#050301"   # fond noir du logo derrière le pavé « 221 »
+  adaptive_icon_background: "#FFFFFF"   # fond blanc derrière l'ovale aux deux lutteurs
   adaptive_icon_foreground: "assets/icone/icone_adaptative.png"
   ios: true
   remove_alpha_ios: true

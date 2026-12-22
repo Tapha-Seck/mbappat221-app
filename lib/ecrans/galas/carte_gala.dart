@@ -99,17 +99,9 @@ class _Vignette extends StatelessWidget {
     if (url == null) {
       return blocDate;
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image.network(
-        url,
-        width: 64,
-        height: 84,
-        fit: BoxFit.cover,
-        cacheWidth: 192,   // décode l'image en petit : moins de mémoire utilisée
-        errorBuilder: (context, erreur, pile) => blocDate,
-      ),
-    );
+    // MiniatureAffiche (elements_gala.dart) : décodage en petit, nouvel essai en taille réelle
+    // si ça échoue, et le bloc date en dernier recours.
+    return MiniatureAffiche(url: url, largeur: 64, hauteur: 84, repli: blocDate);
   }
 }
 

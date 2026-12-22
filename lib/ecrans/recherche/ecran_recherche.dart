@@ -16,6 +16,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:mbappat221_app/ecrans/galas/ecran_fiche_gala.dart';
+import 'package:mbappat221_app/ecrans/galas/elements_gala.dart';
 import 'package:mbappat221_app/ecrans/lutteurs/ecran_fiche_lutteur.dart';
 import 'package:mbappat221_app/ecrans/plus/ecran_profil_animateur.dart';
 import 'package:mbappat221_app/modeles/gala.dart';
@@ -202,7 +203,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
               _TitreRubrique(titre: 'Galas', page: resultat.galas),
               for (final gala in resultat.galas.contenu)
                 _Ligne(
-                  image: _DateGala(gala: gala),
+                  image: _VignetteGala(gala: gala, urlAffiche: services.galas.urlFichier(gala.afficheUrl)),
                   titre: gala.nom,
                   sousTitre: _sousTitreGala(gala),
                   surAppui: () => EcranFicheGala.ouvrir(context,
@@ -352,13 +353,27 @@ class _Ligne extends StatelessWidget {
 }
 
 /// Le petit carré date d'un gala (« 21 / nov. »), noir et or comme sur les cartes du calendrier.
-class _DateGala extends StatelessWidget {
-  const _DateGala({required this.gala});
+/// La vignette d'un gala dans les résultats : son affiche en miniature s'il en a une,
+/// sinon (ou si l'image ne se charge pas) le petit bloc date, rouge pour un gala annulé.
+/// Même logique que la carte de l'onglet Galas (CarteGala), en plus petit.
+class _VignetteGala extends StatelessWidget {
+  const _VignetteGala({required this.gala, this.urlAffiche});
 
   final Gala gala;
+  final String? urlAffiche;   // adresse complète de l'affiche, ou null
 
   @override
   Widget build(BuildContext context) {
+    final blocDate = _blocDate();
+    final url = urlAffiche;
+    if (url == null) {
+      return blocDate;
+    }
+    // Une affiche est en portrait : 44 de large sur 58 de haut, recadrée sans déformation.
+    return MiniatureAffiche(url: url, largeur: 44, hauteur: 58, repli: blocDate, rayon: 8);
+  }
+
+  Widget _blocDate() {
     return Container(
       width: 44,
       height: 44,

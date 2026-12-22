@@ -8,6 +8,58 @@ import 'package:flutter/material.dart';
 import 'package:mbappat221_app/outils/dates_fr.dart';
 import 'package:mbappat221_app/theme/couleurs.dart';
 
+/// L'affiche d'un gala en miniature (cartes, résultats de recherche), avec deux filets de sécurité :
+///  1. on demande d'abord à Flutter de la décoder EN PETIT (cacheWidth) : une affiche de 2000 px
+///     décodée en taille réelle occuperait ~20 Mo de mémoire pour une vignette de 64 px ;
+///  2. si ce décodage échoue pour une image particulière, on réessaie en taille réelle ;
+///  3. si l'image ne se charge vraiment pas, on affiche [repli] (le bloc date).
+/// C'est une suite de « try / catch » imbriqués : errorBuilder joue le rôle du catch.
+class MiniatureAffiche extends StatelessWidget {
+  const MiniatureAffiche({
+    super.key,
+    required this.url,
+    required this.largeur,
+    required this.hauteur,
+    required this.repli,
+    this.rayon = 10,
+  });
+
+  final String url;
+  final double largeur;
+  final double hauteur;
+  final Widget repli;   // affiché si l'image ne se charge pas
+  final double rayon;
+
+  @override
+  Widget build(BuildContext context) {
+    // 3 pixels d'image par point d'écran : net même sur les écrans très denses.
+    final largeurDecodee = (largeur * 3).round();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(rayon),
+      child: Image.network(
+        url,
+        width: largeur,
+        height: hauteur,
+        fit: BoxFit.cover,
+        cacheWidth: largeurDecodee,
+        errorBuilder: (context, erreur, pile) {
+          debugPrint('Miniature en petit impossible ($url) : $erreur ; nouvel essai en taille réelle');
+          return Image.network(
+            url,
+            width: largeur,
+            height: hauteur,
+            fit: BoxFit.cover,
+            errorBuilder: (context, erreur, pile) {
+              debugPrint('Affiche illisible ($url) : $erreur');
+              return repli;
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Bloc noir avec le jour (en or) et le mois : remplace l'affiche quand il n'y en a pas.
 class BlocDate extends StatelessWidget {
   const BlocDate({super.key, required this.date, this.largeur = 64, this.hauteur = 84});
